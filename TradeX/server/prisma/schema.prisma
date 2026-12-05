@@ -1,0 +1,609 @@
+// TradeX database schema (PostgreSQL + Prisma 6).
+// Money = Decimal(18,2), prices = Decimal(14,2), NAV = Decimal(14,4). Never Float.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============ ENUMS ============
+enum Role {
+  USER
+  ADMIN
+  SUPER_ADMIN
+}
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+enum ExchangeCode {
+  NSE
+  BSE
+}
+enum DataSource {
+  LIVE
+  DEMO
+}
+enum CandleInterval {
+  M1
+  M5
+  M15
+  H1
+  D1
+  W1
+}
+enum OrderSide {
+  BUY
+  SELL
+}
+enum OrderType {
+  MARKET
+  LIMIT
+  SL
+  SL_M
+}
+enum ProductType {
+  CNC
+  MIS
+}
+enum OrderStatus {
+  OPEN
+  EXECUTED
+  CANCELLED
+  REJECTED
+}
+enum LedgerDirection {
+  CREDIT
+  DEBIT
+}
+enum WalletTxnType {
+  DEPOSIT
+  WITHDRAWAL
+  ORDER_BUY
+  ORDER_SELL
+  CHARGES
+  MF_PURCHASE
+  MF_REDEEM
+  IPO_BLOCK
+  IPO_REFUND
+  ADJUSTMENT
+}
+enum NotificationType {
+  PRICE_ALERT
+  ORDER
+  MARKET
+  PORTFOLIO
+  IPO
+  SYSTEM
+}
+enum AlertCondition {
+  ABOVE
+  BELOW
+}
+enum VerificationType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  LOGIN_OTP
+}
+enum IpoStatus {
+  UPCOMING
+  OPEN
+  CLOSED
+  LISTED
+}
+enum IpoAppStatus {
+  SUBMITTED
+  ALLOTTED
+  NOT_ALLOTTED
+  REFUNDED
+}
+enum MfCategory {
+  EQUITY
+  DEBT
+  HYBRID
+  INDEX
+  ELSS
+}
+enum RiskLevel {
+  LOW
+  MODERATE
+  HIGH
+  VERY_HIGH
+}
+enum NewsCategory {
+  MARKET
+  COMPANY
+  ECONOMY
+  IPO
+  ANALYSIS
+}
+enum OptionType {
+  CALL
+  PUT
+}
+
+// ============ AUTH & USERS ============
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  phone         String?    @unique
+  passwordHash  String
+  role          Role       @default(USER)
+  status        UserStatus @default(ACTIVE)
+  emailVerified Boolean    @default(false)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  profile       UserProfile?
+  wallet        Wallet?
+  portfolio     Portfolio?
+  notifPrefs    NotificationPreference?
+  refreshTokens RefreshToken[]
+  sessions      LoginSession[]
+  verifications VerificationToken[]
+  watchlists    Watchlist[]
+  orders        Order[]
+  notifications Notification[]
+  alerts        PriceAlert[]
+  newsBookmarks NewsBookmark[]
+  mfHoldings    MutualFundHolding[]
+  ipoApps       IPOApplication[]
+  history       TransactionHistory[]
+  auditLogs     AuditLog[]
+}
+
+model UserProfile {
+  id        String    @id @default(cuid())
+  userId    String    @unique
+  fullName  String
+  dob       DateTime?
+  photoUrl  String?
+  theme     String    @default("light")
+  updatedAt DateTime  @updatedAt
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model LoginSession {
+  id           String         @id @default(cuid())
+  userId       String
+  ipAddress    String?
+  userAgent    String?
+  lastActiveAt DateTime       @default(now())
+  revokedAt    DateTime?
+  createdAt    DateTime       @default(now())
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokens       RefreshToken[]
+  @@index([userId])
+}
+
+model RefreshToken {
+  id        String       @id @default(cuid())
+  userId    String
+  sessionId String
+  tokenHash String       @unique
+  familyId  String
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session   LoginSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([familyId])
+}
+
+model VerificationToken {
+  id        String           @id @default(cuid())
+  userId    String
+  type      VerificationType
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, type])
+}
+
+// ============ MARKET DATA ============
+model Exchange {
+  id     String       @id @default(cuid())
+  code   ExchangeCode @unique
+  name   String
+  stocks Stock[]
+}
+
+model Sector {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  stocks Stock[]
+}
+
+model Stock {
+  id             String     @id @default(cuid())
+  symbol         String
+  name           String
+  isin           String?
+  exchangeId     String
+  sectorId       String?
+  marketCap      Decimal?   @db.Decimal(20, 2)
+  peRatio        Decimal?   @db.Decimal(10, 2)
+  eps            Decimal?   @db.Decimal(10, 2)
+  dividendYield  Decimal?   @db.Decimal(6, 2)
+  week52High     Decimal?   @db.Decimal(14, 2)
+  week52Low      Decimal?   @db.Decimal(14, 2)
+  openPrice      Decimal?   @db.Decimal(14, 2)
+  dayHigh        Decimal?   @db.Decimal(14, 2)
+  dayLow         Decimal?   @db.Decimal(14, 2)
+  lastPrice      Decimal?   @db.Decimal(14, 2)
+  prevClose      Decimal?   @db.Decimal(14, 2)
+  volume         BigInt?
+  quoteUpdatedAt DateTime?
+  dataSource     DataSource @default(DEMO)
+  isActive       Boolean    @default(true)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  exchange   Exchange         @relation(fields: [exchangeId], references: [id])
+  sector     Sector?          @relation(fields: [sectorId], references: [id])
+  prices     StockPrice[]
+  watchItems WatchlistItem[]
+  holdings   Holding[]
+  positions  Position[]
+  orders     Order[]
+  alerts     PriceAlert[]
+  options    OptionContract[]
+  news       News[]
+
+  @@unique([symbol, exchangeId])
+  @@index([name])
+  @@index([sectorId])
+}
+
+model StockPrice {
+  id       String         @id @default(cuid())
+  stockId  String
+  interval CandleInterval
+  ts       DateTime
+  open     Decimal        @db.Decimal(14, 2)
+  high     Decimal        @db.Decimal(14, 2)
+  low      Decimal        @db.Decimal(14, 2)
+  close    Decimal        @db.Decimal(14, 2)
+  volume   BigInt
+  stock    Stock          @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  @@unique([stockId, interval, ts])
+  @@index([stockId, interval, ts])
+}
+
+// ============ WATCHLISTS ============
+model Watchlist {
+  id        String          @id @default(cuid())
+  userId    String
+  name      String
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     WatchlistItem[]
+  @@unique([userId, name])
+}
+
+model WatchlistItem {
+  id          String    @id @default(cuid())
+  watchlistId String
+  stockId     String
+  isFavorite  Boolean   @default(false)
+  sortOrder   Int       @default(0)
+  addedAt     DateTime  @default(now())
+  watchlist   Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  stock       Stock     @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  @@unique([watchlistId, stockId])
+}
+
+// ============ WALLET & LEDGER ============
+model Wallet {
+  id            String              @id @default(cuid())
+  userId        String              @unique
+  balance       Decimal             @default(0) @db.Decimal(18, 2)
+  blockedMargin Decimal             @default(0) @db.Decimal(18, 2)
+  version       Int                 @default(0)
+  updatedAt     DateTime            @updatedAt
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions  WalletTransaction[]
+}
+
+// Append-only ledger. Never update or delete rows.
+model WalletTransaction {
+  id             String          @id @default(cuid())
+  walletId       String
+  direction      LedgerDirection
+  type           WalletTxnType
+  amount         Decimal         @db.Decimal(18, 2)
+  balanceAfter   Decimal         @db.Decimal(18, 2)
+  refType        String?
+  refId          String?
+  description    String?
+  idempotencyKey String?         @unique
+  createdAt      DateTime        @default(now())
+  wallet         Wallet          @relation(fields: [walletId], references: [id])
+  @@index([walletId, createdAt])
+  @@index([refType, refId])
+}
+
+// ============ TRADING ============
+model Order {
+  id             String      @id @default(cuid())
+  userId         String
+  stockId        String
+  side           OrderSide
+  orderType      OrderType
+  productType    ProductType
+  quantity       Int
+  filledQuantity Int         @default(0)
+  price          Decimal?    @db.Decimal(14, 2)
+  triggerPrice   Decimal?    @db.Decimal(14, 2)
+  avgFillPrice   Decimal?    @db.Decimal(14, 2)
+  status         OrderStatus @default(OPEN)
+  rejectReason   String?
+  blockedAmount  Decimal     @default(0) @db.Decimal(18, 2)
+  charges        Decimal     @default(0) @db.Decimal(14, 2)
+  idempotencyKey String?     @unique
+  placedAt       DateTime    @default(now())
+  executedAt     DateTime?
+  updatedAt      DateTime    @updatedAt
+  user           User        @relation(fields: [userId], references: [id])
+  stock          Stock       @relation(fields: [stockId], references: [id])
+  trades         Trade[]
+  @@index([userId, status])
+  @@index([status, stockId])
+  @@index([userId, placedAt])
+}
+
+model Trade {
+  id          String   @id @default(cuid())
+  orderId     String
+  quantity    Int
+  price       Decimal  @db.Decimal(14, 2)
+  brokerage   Decimal  @default(0) @db.Decimal(14, 2)
+  taxes       Decimal  @default(0) @db.Decimal(14, 2)
+  realizedPnl Decimal? @db.Decimal(18, 2)
+  executedAt  DateTime @default(now())
+  order       Order    @relation(fields: [orderId], references: [id])
+  @@index([orderId])
+}
+
+model Portfolio {
+  id        String              @id @default(cuid())
+  userId    String              @unique
+  user      User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  holdings  Holding[]
+  positions Position[]
+  snapshots PortfolioSnapshot[]
+}
+
+model Holding {
+  id          String    @id @default(cuid())
+  portfolioId String
+  stockId     String
+  quantity    Int
+  avgPrice    Decimal   @db.Decimal(14, 2)
+  updatedAt   DateTime  @updatedAt
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  stock       Stock     @relation(fields: [stockId], references: [id])
+  @@unique([portfolioId, stockId])
+}
+
+model Position {
+  id          String      @id @default(cuid())
+  portfolioId String
+  stockId     String
+  productType ProductType
+  tradingDay  DateTime    @db.Date
+  buyQty      Int         @default(0)
+  sellQty     Int         @default(0)
+  buyAvg      Decimal     @default(0) @db.Decimal(14, 2)
+  sellAvg     Decimal     @default(0) @db.Decimal(14, 2)
+  realizedPnl Decimal     @default(0) @db.Decimal(18, 2)
+  portfolio   Portfolio   @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  stock       Stock       @relation(fields: [stockId], references: [id])
+  @@unique([portfolioId, stockId, productType, tradingDay])
+}
+
+model PortfolioSnapshot {
+  id            String    @id @default(cuid())
+  portfolioId   String
+  date          DateTime  @db.Date
+  investedValue Decimal   @db.Decimal(18, 2)
+  currentValue  Decimal   @db.Decimal(18, 2)
+  portfolio     Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  @@unique([portfolioId, date])
+}
+
+// ============ MUTUAL FUNDS (schema ready, UI/API upcoming) ============
+model MutualFund {
+  id           String              @id @default(cuid())
+  schemeCode   String              @unique
+  name         String
+  amc          String
+  category     MfCategory
+  risk         RiskLevel
+  nav          Decimal?            @db.Decimal(14, 4)
+  expenseRatio Decimal?            @db.Decimal(5, 2)
+  aum          Decimal?            @db.Decimal(20, 2)
+  fundManager  String?
+  dataSource   DataSource          @default(DEMO)
+  isActive     Boolean             @default(true)
+  updatedAt    DateTime            @updatedAt
+  navHistory   MutualFundNav[]
+  holdings     MutualFundHolding[]
+}
+
+model MutualFundNav {
+  id     String     @id @default(cuid())
+  fundId String
+  date   DateTime   @db.Date
+  nav    Decimal    @db.Decimal(14, 4)
+  fund   MutualFund @relation(fields: [fundId], references: [id], onDelete: Cascade)
+  @@unique([fundId, date])
+}
+
+model MutualFundHolding {
+  id       String     @id @default(cuid())
+  userId   String
+  fundId   String
+  units    Decimal    @db.Decimal(18, 4)
+  invested Decimal    @db.Decimal(18, 2)
+  user     User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fund     MutualFund @relation(fields: [fundId], references: [id])
+  @@unique([userId, fundId])
+}
+
+// ============ IPO (schema ready, UI/API upcoming) ============
+model IPO {
+  id            String           @id @default(cuid())
+  companyName   String
+  status        IpoStatus
+  issueSize     Decimal?         @db.Decimal(20, 2)
+  priceBandLow  Decimal          @db.Decimal(12, 2)
+  priceBandHigh Decimal          @db.Decimal(12, 2)
+  lotSize       Int
+  opensAt       DateTime
+  closesAt      DateTime
+  listingDate   DateTime?
+  subscription  Decimal?         @db.Decimal(8, 2)
+  dataSource    DataSource       @default(DEMO)
+  applications  IPOApplication[]
+}
+
+model IPOApplication {
+  id            String       @id @default(cuid())
+  userId        String
+  ipoId         String
+  lots          Int
+  bidPrice      Decimal      @db.Decimal(12, 2)
+  amountBlocked Decimal      @db.Decimal(18, 2)
+  status        IpoAppStatus @default(SUBMITTED)
+  createdAt     DateTime     @default(now())
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipo           IPO          @relation(fields: [ipoId], references: [id])
+  @@unique([userId, ipoId])
+}
+
+// ============ DERIVATIVES (schema ready, UI/API upcoming) ============
+model OptionContract {
+  id           String     @id @default(cuid())
+  stockId      String
+  type         OptionType
+  strike       Decimal    @db.Decimal(14, 2)
+  expiry       DateTime   @db.Date
+  premium      Decimal?   @db.Decimal(14, 2)
+  openInterest BigInt?
+  volume       BigInt?
+  iv           Decimal?   @db.Decimal(6, 2)
+  dataSource   DataSource @default(DEMO)
+  stock        Stock      @relation(fields: [stockId], references: [id])
+  @@unique([stockId, type, strike, expiry])
+}
+
+// ============ NEWS / ALERTS / NOTIFICATIONS ============
+model News {
+  id          String         @id @default(cuid())
+  title       String
+  summary     String?
+  url         String?
+  source      String
+  category    NewsCategory
+  stockId     String?
+  publishedAt DateTime
+  externalId  String?        @unique
+  stock       Stock?         @relation(fields: [stockId], references: [id])
+  bookmarks   NewsBookmark[]
+  @@index([category, publishedAt])
+}
+
+model NewsBookmark {
+  id     String @id @default(cuid())
+  userId String
+  newsId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  news   News   @relation(fields: [newsId], references: [id], onDelete: Cascade)
+  @@unique([userId, newsId])
+}
+
+model PriceAlert {
+  id          String         @id @default(cuid())
+  userId      String
+  stockId     String
+  condition   AlertCondition
+  targetPrice Decimal        @db.Decimal(14, 2)
+  triggeredAt DateTime?
+  isActive    Boolean        @default(true)
+  createdAt   DateTime       @default(now())
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stock       Stock          @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  @@index([stockId, isActive])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  body      String
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, isRead, createdAt])
+}
+
+model NotificationPreference {
+  id     String @id @default(cuid())
+  userId String @unique
+  inApp  Json
+  email  Json
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============ ACTIVITY / ADMIN ============
+model TransactionHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String
+  title     String
+  amount    Decimal? @db.Decimal(18, 2)
+  refType   String?
+  refId     String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, createdAt])
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model PlatformSettings {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}

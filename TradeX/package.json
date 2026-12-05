@@ -1,0 +1,16 @@
+{
+  "name": "tradex",
+  "private": true,
+  "version": "1.0.0",
+  "description": "TradeX: paper-trading platform for Indian markets (React + Express + Prisma + PostgreSQL)",
+  "scripts": {
+    "install:all": "npm --prefix server install && npm --prefix client install",
+    "db:migrate": "npm --prefix server run prisma:migrate",
+    "db:constraints": "cd server && npx prisma db execute --file prisma/extras/wallet_constraints.sql --schema prisma/schema.prisma",
+    "db:seed": "npm --prefix server run seed",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "test": "npm --prefix server test && npm --prefix client test",
+    "build:client": "npm --prefix client run build"
+  }
+}

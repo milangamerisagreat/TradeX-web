@@ -1,0 +1,65 @@
+# ============================================================================
+# TradeX: requirements
+# ----------------------------------------------------------------------------
+# NOTE: TradeX is a JavaScript (Node.js) project, NOT Python. This file is a
+# human-readable list of everything you need. You do NOT install it with pip.
+# Packages are installed from each package.json with npm:
+#
+#     cd server && npm install
+#     cd client && npm install
+#
+# (or from the project root:  npm run install:all)
+# ============================================================================
+
+# ---------- System requirements ----------
+node>=18.18        # Node.js 20 or 22 LTS recommended (22 used for development checks)
+npm>=9
+postgresql>=14     # local install or a hosted instance (Neon, Supabase, Railway, RDS...)
+git                # optional
+
+# ---------- Server runtime dependencies (server/package.json) ----------
+@prisma/client@^6.2.0
+bcrypt@^5.1.1
+cookie-parser@^1.4.7
+cors@^2.8.5
+dotenv@^16.4.7
+express@^4.21.2
+express-rate-limit@^7.5.0
+helmet@^8.0.0
+jsonwebtoken@^9.0.2
+multer@^1.4.5-lts.1
+nodemailer@^6.9.16
+socket.io@^4.8.1
+zod@^3.24.1
+
+# ---------- Server dev dependencies ----------
+prisma@^6.2.0
+supertest@^7.0.0
+vitest@^2.1.8
+
+# ---------- Client runtime dependencies (client/package.json) ----------
+@reduxjs/toolkit@^2.5.0
+axios@^1.7.9
+lucide-react@^0.469.0
+react@^18.3.1
+react-dom@^18.3.1
+react-hook-form@^7.54.2
+react-redux@^9.2.0
+react-router-dom@^6.28.0
+recharts@^2.15.0
+socket.io-client@^4.8.1
+
+# ---------- Client dev dependencies ----------
+@testing-library/react@^16.1.0
+@vitejs/plugin-react@^4.3.4
+autoprefixer@^10.4.20
+jsdom@^25.0.1
+postcss@^8.4.49
+tailwindcss@^3.4.17
+vite@^6.0.7
+vitest@^2.1.8
+
+# ---------- Optional external services (nothing is required to run the demo) ----------
+# Market data provider API key   -> MARKET_DATA_API_KEY  (server/.env)  [optional, demo simulator works without it]
+# News provider API key          -> NEWS_API_KEY         (server/.env)  [optional]
+# SMTP credentials               -> SMTP_*               (server/.env)  [optional, emails print to console in dev]
