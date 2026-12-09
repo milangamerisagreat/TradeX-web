@@ -90,9 +90,16 @@ export async function placeOrder(userId, input, { system = false } = {}) {
   // Part 2 switch: in live mode the licensed broker handles the order, not the simulator.
   if (getBroker().isLive) return getBroker().placeOrder(userId, input, { system });
   if (input.idempotencyKey) {
-    const dup = await prisma.order.findUnique({ where: { idempotencyKey: input.idempotencyKey }, include: orderInclude });
-    if (dup) return dup; // double-click / retry: return the original order instead of creating another
-  }
+  const dup = await prisma.order.findFirst({
+    where: {
+      userId,
+      idempotencyKey: input.idempotencyKey,
+    },
+    include: orderInclude,
+  });
+
+  if (dup) return dup;
+}
   validateRules(input);
   const stock = await prisma.stock.findUnique({ where: { id: input.stockId } });
   if (!stock || !stock.isActive) throw AppError.notFound('Stock not found');

@@ -349,7 +349,7 @@ model Order {
   rejectReason   String?
   blockedAmount  Decimal     @default(0) @db.Decimal(18, 2)
   charges        Decimal     @default(0) @db.Decimal(14, 2)
-  idempotencyKey String?     @unique
+  idempotencyKey String?     
   placedAt       DateTime    @default(now())
   executedAt     DateTime?
   updatedAt      DateTime    @updatedAt
@@ -359,6 +359,7 @@ model Order {
   @@index([userId, status])
   @@index([status, stockId])
   @@index([userId, placedAt])
+  @@unique([userId, idempotencyKey])
 }
 
 model Trade {
