@@ -3,6 +3,7 @@ import { AppError } from '../utils/AppError.js';
 import { D } from '../utils/money.js';
 import { shape } from './stock.js';
 import { squareOffAll } from './order.js';
+import { disconnectUserSockets } from '../sockets/index.js';
 
 export async function audit(actorId, action, entityType, entityId, metadata, ipAddress) {
   await prisma.auditLog.create({ data: { actorId, action, entityType, entityId, metadata, ipAddress } });
@@ -34,13 +35,64 @@ export async function listUsers({ q, role, status, page = 1, limit = 20 }) {
 }
 
 export async function setUserStatus(actor, id, status, ip) {
-  if (id === actor.id) throw AppError.badRequest('You cannot change your own status');
-  const target = await prisma.user.findUnique({ where: { id } });
-  if (!target) throw AppError.notFound('User not found');
-  if (target.role === 'SUPER_ADMIN' && actor.role !== 'SUPER_ADMIN') throw AppError.forbidden();
-  await prisma.user.update({ where: { id }, data: { status } });
-  if (status !== 'ACTIVE') await prisma.loginSession.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } });
-  await audit(actor.id, 'USER_STATUS_CHANGED', 'User', id, { from: target.status, to: status }, ip);
+  if (id === actor.id) {
+    throw AppError.badRequest('You cannot change your own status');
+  }
+
+  const target = await prisma.user.findUnique({
+    where: { id },
+  });
+
+  if (!target) {
+    throw AppError.notFound('User not found');
+  }
+
+  if (
+    target.role === 'SUPER_ADMIN' &&
+    actor.role !== 'SUPER_ADMIN'
+  ) {
+    throw AppError.forbidden();
+  }
+
+  const now = new Date();
+
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id },
+      data: { status },
+    });
+
+    if (status !== 'ACTIVE') {
+      await tx.loginSession.updateMany({
+        where: {
+          userId: id,
+          revokedAt: null,
+        },
+        data: { revokedAt: now },
+      });
+
+      await tx.refreshToken.updateMany({
+        where: {
+          userId: id,
+          revokedAt: null,
+        },
+        data: { revokedAt: now },
+      });
+    }
+  });
+
+  if (status !== 'ACTIVE') {
+    disconnectUserSockets(id);
+  }
+
+  await audit(
+    actor.id,
+    'USER_STATUS_CHANGED',
+    'User',
+    id,
+    { from: target.status, to: status },
+    ip
+  );
 }
 
 export async function setUserRole(actor, id, role, ip) {

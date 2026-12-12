@@ -10,10 +10,12 @@ import * as t from '../controllers/trading.js';
 import * as e from '../controllers/engagement.js';
 import * as a from '../controllers/admin.js';
 import { publicConfig } from '../controllers/config.js';
+import { csrfProtection } from '../middleware/csrf.js';
 
 const r = Router();
 const needAuth = authenticate;
 const adminOnly = [authenticate, authorize('ADMIN', 'SUPER_ADMIN')];
+const superAdminOnly = [authenticate, authorize('SUPER_ADMIN')];
 
 r.get('/health', auth.dbPing);
 r.get('/config/public', publicConfig); // trading mode, feature flags, licence details (if configured)
@@ -21,8 +23,8 @@ r.get('/config/public', publicConfig); // trading mode, feature flags, licence d
 // ---------- auth ----------
 r.post('/auth/register', authLimiter, validate(v.registerSchema), auth.register);
 r.post('/auth/login', authLimiter, validate(v.loginSchema), auth.login);
-r.post('/auth/refresh', auth.refresh);
-r.post('/auth/logout', auth.logout);
+r.post('/auth/refresh', csrfProtection, auth.refresh);
+r.post('/auth/logout', csrfProtection, auth.logout);
 r.post('/auth/forgot-password', authLimiter, validate(v.forgotSchema), auth.forgotPassword);
 r.post('/auth/reset-password', authLimiter, validate(v.resetSchema), auth.resetPassword);
 r.post('/auth/verify-email', needAuth, authLimiter, validate(v.verifySchema), auth.verifyEmail);
@@ -104,7 +106,7 @@ r.patch('/admin/stocks/:id', ...adminOnly, validate(v.stockUpdateSchema), a.upda
 r.delete('/admin/stocks/:id', ...adminOnly, a.deleteStock);
 r.get('/admin/orders', ...adminOnly, validate(v.adminListQuery, 'query'), a.orders);
 r.get('/admin/audit-logs', ...adminOnly, a.audit);
-r.post('/admin/square-off', ...adminOnly, a.squareOff);
+r.post('/admin/square-off', ...superAdminOnly, a.squareOff);
 r.post('/admin/news', ...adminOnly, validate(v.newsCreateSchema), a.createNews);
 r.post('/admin/news/sync', ...adminOnly, a.syncNews);
 r.delete('/admin/news/:id', ...adminOnly, a.deleteNews);

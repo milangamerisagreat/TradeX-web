@@ -6,6 +6,7 @@ import { AppError } from '../utils/AppError.js';
 import { signAccessToken, newRefreshToken, hashToken, newOtp } from '../utils/tokens.js';
 import { applyWallet } from './wallet.js';
 import { sendEmail } from './email.js';
+import { disconnectSessionSockets } from '../sockets/index.js';
 
 const BCRYPT_ROUNDS = 12;
 // Compared against when the email is unknown, so "no such user" takes about as long as "wrong password".
@@ -48,12 +49,64 @@ async function createCode(userId, type, ttlMinutes) {
 }
 
 async function consumeCode(userId, type, code) {
+  const MAX_ATTEMPTS = 5;
+  const now = new Date();
+
   const row = await prisma.verificationToken.findFirst({
-    where: { userId, type, usedAt: null, expiresAt: { gt: new Date() } },
+    where: {
+      userId,
+      type,
+      usedAt: null,
+      expiresAt: { gt: now },
+      attempts: { lt: MAX_ATTEMPTS },
+    },
     orderBy: { createdAt: 'desc' },
   });
-  if (!row || row.codeHash !== hashToken(String(code))) throw AppError.badRequest('Invalid or expired code');
-  await prisma.verificationToken.update({ where: { id: row.id }, data: { usedAt: new Date() } });
+
+  if (!row) {
+    throw AppError.badRequest('Invalid or expired code');
+  }
+
+  const isValid = row.codeHash === hashToken(String(code));
+
+  if (!isValid) {
+    const result = await prisma.verificationToken.updateMany({
+      where: {
+        id: row.id,
+        usedAt: null,
+        attempts: row.attempts,
+        expiresAt: { gt: now },
+      },
+      data: {
+        attempts: { increment: 1 },
+        ...(row.attempts + 1 >= MAX_ATTEMPTS
+          ? { usedAt: now }
+          : {}),
+      },
+    });
+
+    if (result.count !== 1) {
+      throw AppError.badRequest('Invalid or expired code');
+    }
+
+    throw AppError.badRequest('Invalid or expired code');
+  }
+
+  const result = await prisma.verificationToken.updateMany({
+    where: {
+      id: row.id,
+      usedAt: null,
+      attempts: row.attempts,
+      expiresAt: { gt: now },
+    },
+    data: {
+      usedAt: now,
+    },
+  });
+
+  if (result.count !== 1) {
+    throw AppError.badRequest('Invalid or expired code');
+  }
 }
 
 export async function register({ email, password, fullName, phone }, ctx) {
@@ -97,34 +150,114 @@ export async function login({ email, password }, ctx) {
 
 // Refresh-token rotation: each refresh token works ONCE. Reusing an old one means it may have been
 // stolen, so we revoke the whole token family and session.
-export async function refresh(rawToken, ctx) {
-  if (!rawToken) throw AppError.unauthorized('No refresh token');
-  const row = await prisma.refreshToken.findUnique({ where: { tokenHash: hashToken(rawToken) }, include: { user: { include: { profile: true } } } });
-  if (!row) throw AppError.unauthorized('Invalid refresh token');
 
+export async function refresh(rawToken, ctx) {
+  if (!rawToken) {
+    throw AppError.unauthorized('No refresh token');
+  }
+
+  const now = new Date();
+
+  const row = await prisma.refreshToken.findUnique({
+    where: { tokenHash: hashToken(rawToken) },
+    include: {
+      user: {
+        include: { profile: true },
+      },
+    },
+  });
+
+  if (!row) {
+    throw AppError.unauthorized('Invalid refresh token');
+  }
+
+  // Reuse detection: an already-revoked token was presented again.
   if (row.revokedAt) {
     await prisma.$transaction([
-      prisma.refreshToken.updateMany({ where: { familyId: row.familyId }, data: { revokedAt: new Date() } }),
-      prisma.loginSession.update({ where: { id: row.sessionId }, data: { revokedAt: new Date() } }),
+      prisma.refreshToken.updateMany({
+        where: {
+          familyId: row.familyId,
+          revokedAt: null,
+        },
+        data: { revokedAt: now },
+      }),
+      prisma.loginSession.updateMany({
+        where: {
+          id: row.sessionId,
+          revokedAt: null,
+        },
+        data: { revokedAt: now },
+      }),
     ]);
-    throw AppError.unauthorized('Session was revoked, please sign in again');
-  }
-  const session = await prisma.loginSession.findUnique({ where: { id: row.sessionId } });
-  if (row.expiresAt < new Date() || session.revokedAt || row.user.status !== 'ACTIVE') throw AppError.unauthorized('Session expired');
 
-  await prisma.refreshToken.update({ where: { id: row.id }, data: { revokedAt: new Date() } });
-  const tokens = await issueTokens(row.user, ctx, { sessionId: row.sessionId, familyId: row.familyId });
-  return { user: publicUser(row.user), ...tokens };
+    throw AppError.unauthorized(
+      'Session was revoked, please sign in again'
+    );
+  }
+
+  const session = await prisma.loginSession.findUnique({
+    where: { id: row.sessionId },
+  });
+
+  if (
+    row.expiresAt <= now ||
+    !session ||
+    session.revokedAt ||
+    row.user.status !== 'ACTIVE'
+  ) {
+    throw AppError.unauthorized('Session expired');
+  }
+
+  // Atomic compare-and-set: only one concurrent request can win.
+  const rotation = await prisma.refreshToken.updateMany({
+    where: {
+      id: row.id,
+      revokedAt: null,
+      expiresAt: { gt: now },
+    },
+    data: {
+      revokedAt: now,
+    },
+  });
+
+  if (rotation.count !== 1) {
+    throw AppError.unauthorized(
+      'Refresh token already used or expired'
+    );
+  }
+
+  const tokens = await issueTokens(row.user, ctx, {
+    sessionId: row.sessionId,
+    familyId: row.familyId,
+  });
+
+  return {
+    user: publicUser(row.user),
+    ...tokens,
+  };
 }
 
 export async function logout(rawToken) {
   if (!rawToken) return;
-  const row = await prisma.refreshToken.findUnique({ where: { tokenHash: hashToken(rawToken) } });
+
+  const row = await prisma.refreshToken.findUnique({
+    where: { tokenHash: hashToken(rawToken) },
+  });
+
   if (!row) return;
+
   await prisma.$transaction([
-    prisma.refreshToken.updateMany({ where: { sessionId: row.sessionId }, data: { revokedAt: new Date() } }),
-    prisma.loginSession.update({ where: { id: row.sessionId }, data: { revokedAt: new Date() } }),
+    prisma.refreshToken.updateMany({
+      where: { sessionId: row.sessionId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    }),
+    prisma.loginSession.updateMany({
+      where: { id: row.sessionId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    }),
   ]);
+
+  disconnectSessionSockets(row.sessionId);
 }
 
 export async function me(userId) {
@@ -186,7 +319,28 @@ export const listSessions = (userId) =>
     select: { id: true, ipAddress: true, userAgent: true, createdAt: true, lastActiveAt: true, revokedAt: true } });
 
 export async function revokeSession(userId, id) {
-  const r = await prisma.loginSession.updateMany({ where: { id, userId, revokedAt: null }, data: { revokedAt: new Date() } });
-  if (!r.count) throw AppError.notFound('Session not found');
-  await prisma.refreshToken.updateMany({ where: { sessionId: id }, data: { revokedAt: new Date() } });
+  const now = new Date();
+
+  const r = await prisma.loginSession.updateMany({
+    where: {
+      id,
+      userId,
+      revokedAt: null,
+    },
+    data: { revokedAt: now },
+  });
+
+  if (!r.count) {
+    throw AppError.notFound('Session not found');
+  }
+
+  await prisma.refreshToken.updateMany({
+    where: {
+      sessionId: id,
+      revokedAt: null,
+    },
+    data: { revokedAt: now },
+  });
+
+  disconnectSessionSockets(id);
 }

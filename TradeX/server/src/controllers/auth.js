@@ -3,6 +3,7 @@ import { ok, created } from '../utils/response.js';
 import { env } from '../config/env.js';
 import * as auth from '../services/auth.js';
 import { prisma } from '../config/prisma.js';
+import { disconnectSessionSockets } from '../sockets/index.js';
 
 // The refresh token lives ONLY in an HTTP-only cookie, so JavaScript on the page can never read it.
 const COOKIE = 'tx_refresh';
