@@ -1,21 +1,53 @@
+
 import nodemailer from 'nodemailer';
 import { env, isPlaceholder } from '../config/env.js';
 
+const isProduction = env.isProd;
+
+const smtpConfigured =
+  !isPlaceholder(env.smtp.host) &&
+  !isPlaceholder(env.smtp.user) &&
+  !isPlaceholder(env.smtp.pass) &&
+  !isPlaceholder(env.smtp.from);
+
 let transporter = null;
-if (!isPlaceholder(env.smtp.host)) {
+
+// Never allow production to run without SMTP.
+if (isProduction && !smtpConfigured) {
+  throw new Error('SMTP configuration is required in production.');
+}
+
+if (smtpConfigured) {
   transporter = nodemailer.createTransport({
     host: env.smtp.host,
     port: env.smtp.port,
-    auth: !isPlaceholder(env.smtp.user) ? { user: env.smtp.user, pass: env.smtp.pass } : undefined,
+    secure: Number(env.smtp.port) === 465,
+    requireTLS: Number(env.smtp.port) === 587,
+    auth: {
+      user: env.smtp.user,
+      pass: env.smtp.pass,
+    },
   });
 }
 
-// With no SMTP configured (default in development) the email is printed to the server console,
-// so you can copy the OTP / reset code from your terminal.
 export async function sendEmail({ to, subject, text }) {
   if (!transporter) {
-    console.log(`\n[email:dev] To: ${to}\n[email:dev] Subject: ${subject}\n[email:dev] ${text}\n`);
+    if (isProduction) {
+      throw new Error('Email service is not configured.');
+    }
+
+    // Development-only fallback.
+    console.log(
+      `\n[email:dev] To: ${to}\n[email:dev] Subject: ${subject}\n[email:dev] ${text}\n`
+    );
+
     return;
   }
-  await transporter.sendMail({ from: env.smtp.from, to, subject, text });
+
+  await transporter.sendMail({
+    from: env.smtp.from,
+    to,
+    subject,
+    text,
+  });
 }

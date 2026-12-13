@@ -326,9 +326,11 @@ model WalletTransaction {
   refType        String?
   refId          String?
   description    String?
-  idempotencyKey String?         @unique
+  idempotencyKey String?
   createdAt      DateTime        @default(now())
   wallet         Wallet          @relation(fields: [walletId], references: [id])
+
+  @@unique([walletId, idempotencyKey])
   @@index([walletId, createdAt])
   @@index([refType, refId])
 }
