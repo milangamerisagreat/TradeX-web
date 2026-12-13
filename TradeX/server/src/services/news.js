@@ -41,22 +41,84 @@ export const deleteNews = (id) => prisma.news.delete({ where: { id } });
 
 // Pulls headlines from a news API. NEWS_API_KEY is a placeholder in .env.example.
 // Check the provider's current plan/terms (some free plans restrict commercial or production use).
+
 export async function syncFromApi() {
-  if (isPlaceholder(env.newsApiKey)) throw AppError.badRequest('NEWS_API_KEY is not configured in server/.env');
-  const url = `${env.newsBaseUrl}/everything?q=${encodeURIComponent('NSE OR Sensex OR Nifty OR "Indian stock market"')}&language=en&sortBy=publishedAt&pageSize=30&apiKey=${env.newsApiKey}`;
-  const res = await fetch(url);
-  if (res.status === 429) throw AppError.badRequest('News API rate limit reached, try later');
-  if (!res.ok) throw AppError.badRequest(`News API responded with ${res.status}`);
-  const json = await res.json();
-  let added = 0;
-  for (const a of json.articles ?? []) {
-    if (!a.title || !a.url) continue;
-    try {
-      await prisma.news.create({
-        data: { title: a.title, summary: a.description ?? null, url: a.url, source: a.source?.name ?? 'Unknown source', category: 'MARKET', publishedAt: new Date(a.publishedAt), externalId: a.url },
-      });
-      added += 1;
-    } catch (e) { if (e.code !== 'P2002') throw e; } // skip duplicates
+  if (isPlaceholder(env.newsApiKey)) {
+    throw AppError.badRequest(
+      'NEWS_API_KEY is not configured in server/.env'
+    );
   }
-  return { added };
+
+  const url = new URL(`${env.newsBaseUrl}/everything`);
+
+  url.searchParams.set(
+    'q',
+    'NSE OR Sensex OR Nifty OR "Indian stock market"'
+  );
+  url.searchParams.set('language', 'en');
+  url.searchParams.set('sortBy', 'publishedAt');
+  url.searchParams.set('pageSize', '30');
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 10000);
+
+  let json;
+
+  try {
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'X-Api-Key': env.newsApiKey,
+        Accept: 'application/json',
+      },
+      signal: controller.signal,
+    });
+
+    if (res.status === 429) {
+      throw AppError.badRequest('News API rate limit reached, try later');
+    }
+
+    if (!res.ok) {
+      throw AppError.badRequest(`News API responded with ${res.status}`);
+    }
+
+    json = await res.json();
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      throw AppError.badRequest('News API request timed out');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (json.status !== 'ok' || !Array.isArray(json.articles)) {
+    throw AppError.badRequest('Invalid response received from News API');
+  }
+
+  const articles = json.articles
+    .filter((a) => a.title && a.url && !a.title.includes('[Removed]'))
+    .map((a) => ({
+      title: a.title,
+      summary: a.description ?? null,
+      url: a.url,
+      source: a.source?.name ?? 'Unknown source',
+      category: 'MARKET',
+      publishedAt: a.publishedAt ? new Date(a.publishedAt) : new Date(),
+      externalId: a.url,
+    }));
+
+  if (!articles.length) {
+    return { added: 0, fetched: 0 };
+  }
+
+  const result = await prisma.news.createMany({
+    data: articles,
+    skipDuplicates: true,
+  });
+
+  return {
+    added: result.count,
+    fetched: articles.length,
+  };
 }
