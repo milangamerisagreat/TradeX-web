@@ -157,13 +157,13 @@ function Calculator({ calc }) {
       <Card title="Result">
         {out.error ? <p role="alert" className="text-sm font-semibold text-loss">{out.error}</p> : (
           <>
-            <dl className="space-y-2">{out.results.map((r) => <div key={r.label} className="flex justify-between border-b border-slate-100 pb-2 text-sm dark:border-night-line"><dt className="text-slate-500">{r.label}</dt><dd className="font-extrabold">{r.value}</dd></div>)}</dl>
+            <dl className="space-y-2">{out.results.map((r) => <div key={r.label} className="flex justify-between border-b border-line pb-2 text-sm"><dt className="text-slate-500">{r.label}</dt><dd className="font-extrabold">{r.value}</dd></div>)}</dl>
             {out.note && <p className="mt-3 text-xs text-slate-500">{out.note}</p>}
             {out.chart && (
               <div className="mt-4 h-56"><ResponsiveContainer width="100%" height="100%">
                 <LineChart data={out.chart.data}><CartesianGrid strokeDasharray="3 3" stroke="#94a3b833" /><XAxis dataKey={out.chart.xKey} tick={{ fontSize: 10 }} /><YAxis width={70} tick={{ fontSize: 10 }} tickFormatter={(x) => num(x, 0)} /><Tooltip formatter={(x) => inr(x, 0)} />
                   {out.chart.zero && <ReferenceLine y={0} stroke="#64748B" />}
-                  {out.chart.lines.map((l, i) => <Line key={l} dataKey={l} dot={false} strokeWidth={2} stroke={['#94A3B8', '#2563EB'][out.chart.lines.length === 1 ? 1 : i]} />)}</LineChart></ResponsiveContainer></div>
+                  {out.chart.lines.map((l, i) => <Line key={l} dataKey={l} dot={false} strokeWidth={2} stroke={['#94A3B8', '#3B82F6'][out.chart.lines.length === 1 ? 1 : i]} />)}</LineChart></ResponsiveContainer></div>
             )}
           </>
         )}
@@ -179,7 +179,7 @@ export default function Tools() {
     <div className="space-y-5">
       <h1 className="text-2xl font-extrabold">Investment calculators</h1>
       <div className="flex flex-wrap gap-2">
-        {CALCS.map((c) => <button key={c.id} onClick={() => setId(c.id)} className={`rounded-lg px-3 py-1.5 text-sm font-bold ${c.id === id ? 'bg-brand text-white' : 'bg-white text-slate-600 hover:bg-slate-100 dark:bg-night-card dark:text-slate-300'}`}>{c.title.replace(' calculator', '')}</button>)}
+        {CALCS.map((c) => <button key={c.id} onClick={() => setId(c.id)} className={`${c.id === id ? 'chip-on' : 'chip'}`}>{c.title.replace(' calculator', '')}</button>)}
       </div>
       <Calculator key={calc.id} calc={calc} />
       <p className="text-xs text-slate-500">Calculators give estimates for learning purposes. Market returns are not guaranteed.</p>

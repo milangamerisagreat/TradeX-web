@@ -8,8 +8,8 @@ export function Card({ title, action, children, className = '', pad = true }) {
   return (
     <section className={`card ${className}`}>
       {(title || action) && (
-        <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3 dark:border-night-line">
-          <h2 className="text-sm font-bold text-slate-800 dark:text-slate-100">{title}</h2>
+        <header className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+          <h2 className="text-sm font-bold">{title}</h2>
           {action}
         </header>
       )}
@@ -37,7 +37,7 @@ export function EmptyState({ icon: Icon, title, text, action }) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
       {Icon && <Icon className="h-9 w-9 text-slate-300 dark:text-slate-600" />}
-      <p className="font-bold text-slate-700 dark:text-slate-200">{title}</p>
+      <p className="font-bold">{title}</p>
       {text && <p className="max-w-sm text-sm text-slate-500">{text}</p>}
       {action}
     </div>
@@ -72,11 +72,11 @@ export function Modal({ open, onClose, title, children }) {
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#030814]/50 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={title} className="card w-full max-w-md rounded-b-none sm:rounded-b-xl" onClick={(e) => e.stopPropagation()}>
-        <header className="flex items-center justify-between border-b border-slate-100 px-5 py-3 dark:border-night-line">
+        <header className="flex items-center justify-between border-b border-line px-5 py-3">
           <h3 className="font-bold">{title}</h3>
-          <button onClick={onClose} aria-label="Close" className="rounded p-1 hover:bg-slate-100 dark:hover:bg-night-line"><X className="h-4 w-4" /></button>
+          <button onClick={onClose} aria-label="Close" className="rounded p-1 hover:bg-hover"><X className="h-4 w-4" /></button>
         </header>
         <div className="p-5">{children}</div>
       </div>
@@ -101,8 +101,8 @@ export const DemoBadge = ({ source }) =>
 
 export const Badge = ({ children, color = 'slate' }) => {
   const map = {
-    slate: 'bg-slate-100 text-slate-600 dark:bg-night-line dark:text-slate-300', green: 'bg-profit-soft text-profit',
-    red: 'bg-loss-soft text-loss', blue: 'bg-brand-soft text-brand-dark', amber: 'bg-amber-100 text-amber-700',
+    slate: 'bg-soft text-slate-600', green: 'bg-profit-soft text-profit',
+    red: 'bg-loss-soft text-loss', blue: 'bg-brand-soft text-brand-dark dark:text-blue-200', amber: 'bg-amber-300/25 text-amber-700',
   };
   return <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${map[color]}`}>{children}</span>;
 };
@@ -117,13 +117,13 @@ export const StatCard = ({ label, value, sub, valueClass = '' }) => (
 
 export function Tabs({ tabs, value, onChange }) {
   return (
-    <div role="tablist" className="inline-flex flex-wrap gap-1 rounded-lg bg-slate-100 p-1 dark:bg-night-line">
+    <div role="tablist" className="tab-wrap">
       {tabs.map((t) => {
         const v = typeof t === 'string' ? t : t.value;
         const label = typeof t === 'string' ? t : t.label;
         return (
           <button key={v} role="tab" aria-selected={value === v} onClick={() => onChange(v)}
-            className={`rounded-md px-3 py-1.5 text-xs font-bold transition-colors ${value === v ? 'bg-white text-brand shadow-sm dark:bg-night-card' : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'}`}>
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${value === v ? 'tab-on' : 'text-slate-500 hover:text-slate-800'}`}>
             {label}
           </button>
         );
@@ -156,7 +156,7 @@ export const Field = ({ label, error, children, hint }) => (
 );
 
 export const SimBanner = ({ children = 'Simulated funds: this is paper trading, not real money.' }) => (
-  <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300">
+  <div className="flex items-center gap-2 rounded-xl border border-amber-300/60 bg-amber-200/30 px-3 py-2 text-xs font-semibold text-amber-900 backdrop-blur dark:border-amber-300/25 dark:bg-amber-300/10 dark:text-amber-200">
     <Info className="h-4 w-4 shrink-0" /> {children}
   </div>
 );

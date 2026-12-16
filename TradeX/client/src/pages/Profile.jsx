@@ -37,7 +37,7 @@ export default function Profile() {
             <Button type="submit">Save changes</Button>
           </form>
           {!user.emailVerified && (
-            <div className="mt-5 border-t border-slate-100 pt-4 dark:border-night-line">
+            <div className="mt-5 border-t border-line pt-4">
               <p className="mb-2 text-sm font-bold">Verify your email</p>
               <div className="flex gap-2"><input className="input" inputMode="numeric" maxLength={6} placeholder="6-digit code" aria-label="Verification code" value={code} onChange={(e) => setCode(e.target.value)} /><Button onClick={verify}>Verify</Button><Button variant="ghost" onClick={resend}>Resend</Button></div>
             </div>)}

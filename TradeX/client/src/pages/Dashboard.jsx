@@ -8,7 +8,7 @@ import { Async, Card, EmptyState, PriceChange, SimBanner, StatCard } from '../co
 import StockTable from '../components/StockTable.jsx';
 import { dateTime, inr, shortDate, tone, pct } from '../utils/format.js';
 
-const COLORS = ['#2563EB', '#16A34A', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#64748B'];
+const COLORS = ['#2563EB', '#3B82F6', '#60A5FA', '#93C5FD', '#1D4ED8', '#38BDF8', '#7DD3FC', '#1E40AF'];
 
 export default function Dashboard() {
   const pf = useApi(() => api.get('/portfolio/summary'));
@@ -25,7 +25,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-extrabold">Dashboard</h1>
-        {status.data && <span className={`rounded-full px-3 py-1 text-xs font-bold ${status.data.open ? 'bg-profit-soft text-profit' : 'bg-slate-200 text-slate-600'}`}>Market {status.data.open ? 'open' : 'closed'}{status.data.demoOverride ? ' (demo mode)' : ''}</span>}
+        {status.data && <span className={`rounded-full px-3 py-1 text-xs font-bold ${status.data.open ? 'bg-profit-soft text-profit' : 'bg-soft text-slate-600'}`}>Market {status.data.open ? 'open' : 'closed'}{status.data.demoOverride ? ' (demo mode)' : ''}</span>}
       </div>
       <SimBanner />
 
@@ -51,7 +51,7 @@ export default function Dashboard() {
                 {perf.data?.length > 1 ? (
                   <div className="h-56"><ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={perf.data}><XAxis dataKey="date" tickFormatter={shortDate} tick={{ fontSize: 11 }} /><YAxis width={60} tick={{ fontSize: 11 }} domain={['auto', 'auto']} /><Tooltip formatter={(v) => inr(v)} labelFormatter={shortDate} />
-                      <Area dataKey="value" stroke="#2563EB" fill="#2563EB22" name="Value" /></AreaChart></ResponsiveContainer></div>
+                      <Area dataKey="value" stroke="#3B82F6" fill="#3B82F622" name="Value" /></AreaChart></ResponsiveContainer></div>
                 ) : <EmptyState icon={TrendingUp} title="History builds up day by day" text="Your performance chart appears after your portfolio has snapshots from at least two days." />}
               </Card>
               <Card title="Asset allocation">
@@ -88,7 +88,7 @@ export default function Dashboard() {
         </Card>
         <Card title="Recent transactions" action={<Link to="/funds" className="link text-xs">View all</Link>}>
           <Async state={txns}>{(d) => d.items.length ? (
-            <ul className="divide-y divide-slate-100 dark:divide-night-line">{d.items.map((t) => (
+            <ul className="divide-y divide-line">{d.items.map((t) => (
               <li key={t.id} className="flex items-center justify-between py-2 text-sm"><span><span className="font-semibold">{t.type.replace('_', ' ')}</span><span className="block text-xs text-slate-500">{dateTime(t.createdAt)}</span></span>
                 <span className={t.direction === 'CREDIT' ? 'font-bold text-profit' : 'font-bold text-loss'}>{t.direction === 'CREDIT' ? '+' : '-'}{inr(t.amount)}</span></li>))}</ul>
           ) : <EmptyState title="No transactions yet" />}</Async>

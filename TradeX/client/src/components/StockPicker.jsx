@@ -28,7 +28,7 @@ export default function StockPicker({ onPick, placeholder = 'Search by name or s
           {results.length === 0 && <li className="px-4 py-3 text-sm text-slate-500">No stocks match “{q}”.</li>}
           {results.map((s) => (
             <li key={s.id}>
-              <button type="button" className="flex w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-slate-50 dark:hover:bg-night-line"
+              <button type="button" className="flex w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-hover"
                 onClick={() => { onPick(s); setQ(''); setOpen(false); }}>
                 <span><b className="text-sm">{s.symbol}</b> <span className="text-xs text-slate-500">{s.name}</span></span>
                 <span className="text-right text-sm">{inr(s.lastPrice)} <PriceChange showAbs={false} changePct={s.changePct} /></span>

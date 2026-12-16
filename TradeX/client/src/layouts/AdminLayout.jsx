@@ -13,7 +13,7 @@ export default function AdminLayout() {
       <nav className="flex flex-wrap gap-2">
         {LINKS.map(([to, label]) => (
           <NavLink key={to} to={to} end={to === '/admin'}
-            className={({ isActive }) => `rounded-lg px-3 py-1.5 text-sm font-bold ${isActive ? 'bg-brand text-white' : 'bg-white text-slate-600 hover:bg-slate-100 dark:bg-night-card dark:text-slate-300'}`}>
+            className={({ isActive }) => `${isActive ? 'chip-on' : 'chip'}`}>
             {label}
           </NavLink>
         ))}

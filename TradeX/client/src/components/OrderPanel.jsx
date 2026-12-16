@@ -63,8 +63,8 @@ export default function OrderPanel({ stock, onPlaced }) {
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => setSide('BUY')} className={`rounded-lg py-2 text-sm font-bold ${side === 'BUY' ? 'bg-profit text-white' : 'bg-slate-100 text-slate-600 dark:bg-night-line dark:text-slate-300'}`}>Buy</button>
-        <button type="button" onClick={() => setSide('SELL')} className={`rounded-lg py-2 text-sm font-bold ${side === 'SELL' ? 'bg-loss text-white' : 'bg-slate-100 text-slate-600 dark:bg-night-line dark:text-slate-300'}`}>Sell</button>
+        <button type="button" onClick={() => setSide('BUY')} className={`${side === 'BUY' ? 'seg-buy' : 'seg-off'}`}>Buy</button>
+        <button type="button" onClick={() => setSide('SELL')} className={`${side === 'SELL' ? 'seg-sell' : 'seg-off'}`}>Sell</button>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -89,11 +89,11 @@ export default function OrderPanel({ stock, onPlaced }) {
         )}
       </div>
 
-      <dl className="space-y-1 rounded-lg bg-slate-50 p-3 text-xs dark:bg-night">
+      <dl className="space-y-1 rounded-xl border border-line bg-soft p-3 text-xs">
         <div className="flex justify-between"><dt className="text-slate-500">Estimated value</dt><dd className="font-bold">{est ? inr(est.turnover) : '—'}</dd></div>
         <div className="flex justify-between"><dt className="text-slate-500">Brokerage</dt><dd>{est ? inr(est.brokerage) : '—'}</dd></div>
         <div className="flex justify-between"><dt className="text-slate-500">Taxes & statutory charges</dt><dd>{est ? inr(est.taxes) : '—'}</dd></div>
-        {side === 'BUY' && <div className="flex justify-between border-t border-slate-200 pt-1 dark:border-night-line"><dt className="text-slate-500">Funds required</dt><dd className="font-bold">{est ? inr(est.requiredFunds) : '—'}</dd></div>}
+        {side === 'BUY' && <div className="flex justify-between border-t border-line pt-1"><dt className="text-slate-500">Funds required</dt><dd className="font-bold">{est ? inr(est.requiredFunds) : '—'}</dd></div>}
         <p className="pt-1 text-[11px] text-slate-400">Charges are illustrative for paper trading.</p>
       </dl>
 

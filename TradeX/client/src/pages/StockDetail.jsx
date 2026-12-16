@@ -36,7 +36,7 @@ function Detail({ stock: base }) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="flex items-center gap-2"><h1 className="text-2xl font-extrabold">{stock.symbol}</h1><DemoBadge source={stock.dataSource} /><span className="rounded bg-slate-200 px-1.5 py-0.5 text-xs font-bold dark:bg-night-line">{stock.exchange}</span></div>
+          <div className="flex items-center gap-2"><h1 className="text-2xl font-extrabold">{stock.symbol}</h1><DemoBadge source={stock.dataSource} /><span className="rounded bg-soft px-1.5 py-0.5 text-xs font-bold">{stock.exchange}</span></div>
           <p className="text-sm text-slate-500">{stock.name}{stock.sector ? ` · ${stock.sector}` : ''}</p>
         </div>
         <div className="text-right"><p className="text-3xl font-extrabold">{inr(stock.lastPrice)}</p><PriceChange change={stock.change} changePct={stock.changePct} /></div>

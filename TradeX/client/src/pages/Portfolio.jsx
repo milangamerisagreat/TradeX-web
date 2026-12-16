@@ -7,7 +7,7 @@ import { useApi } from '../hooks/useApi.js';
 import { Async, Card, DemoBadge, EmptyState, StatCard, Tabs } from '../components/ui.jsx';
 import { inr, pct, shortDate, tone } from '../utils/format.js';
 
-const COLORS = ['#2563EB', '#16A34A', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6', '#F97316', '#64748B'];
+const COLORS = ['#2563EB', '#3B82F6', '#60A5FA', '#93C5FD', '#1D4ED8', '#38BDF8', '#7DD3FC', '#1E40AF'];
 
 function Holdings({ rows }) {
   if (!rows.length) return <EmptyState icon={Briefcase} title="No holdings yet" text="Delivery (CNC) purchases appear here after they execute." action={<Link to="/stocks" className="btn-primary">Browse stocks</Link>} />;
@@ -44,7 +44,7 @@ function Analytics({ data }) {
       <Card title="Performance history" className="lg:col-span-2" action={<Tabs tabs={['1W', '1M', '3M', '6M', '1Y', 'MAX']} value={range} onChange={setRange} />}>
         {perf.data?.length > 1 ? (
           <div className="h-64"><ResponsiveContainer width="100%" height="100%"><AreaChart data={perf.data}><XAxis dataKey="date" tickFormatter={shortDate} tick={{ fontSize: 11 }} /><YAxis width={64} tick={{ fontSize: 11 }} domain={['auto', 'auto']} /><Tooltip labelFormatter={shortDate} formatter={(v) => inr(v)} />
-            <Area dataKey="value" name="Current value" stroke="#2563EB" fill="#2563EB22" /><Area dataKey="invested" name="Invested" stroke="#94A3B8" fill="transparent" strokeDasharray="4 4" /></AreaChart></ResponsiveContainer></div>
+            <Area dataKey="value" name="Current value" stroke="#3B82F6" fill="#3B82F622" /><Area dataKey="invested" name="Invested" stroke="#94A3B8" fill="transparent" strokeDasharray="4 4" /></AreaChart></ResponsiveContainer></div>
         ) : <EmptyState title="Not enough history yet" text="A snapshot is saved each day you open your portfolio or trade. Check back tomorrow." />}
       </Card>
       <Card title="Sector allocation">

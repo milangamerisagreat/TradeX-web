@@ -34,7 +34,7 @@ export function News() {
                 <div><Link to={`/news/${n.id}`} className="font-bold hover:text-brand">{n.title}</Link>
                   <p className="mt-1 line-clamp-2 text-sm text-slate-500">{n.summary}</p>
                   <p className="mt-1 flex items-center gap-2 text-xs text-slate-400"><Badge>{n.category}</Badge>{n.source} · {dateTime(n.publishedAt)}</p></div>
-                <button aria-label="Bookmark" className="rounded p-2 hover:bg-slate-100 dark:hover:bg-night-line" onClick={() => bookmark(n.id)}><Bookmark className="h-4 w-4" /></button>
+                <button aria-label="Bookmark" className="rounded p-2 hover:bg-hover" onClick={() => bookmark(n.id)}><Bookmark className="h-4 w-4" /></button>
               </li>))}</ul>
             {cat !== 'saved' && <Pagination page={d.page} limit={d.limit} total={d.total} onPage={setPage} />}
           </>

@@ -15,7 +15,7 @@ export default function StockTable({ items, showCap = false, renderActions }) {
             const q = byId[s.id];
             const price = q?.lastPrice ?? s.lastPrice, change = q?.change ?? s.change, changePct = q?.changePct ?? s.changePct;
             return (
-              <tr key={s.id} className="tr hover:bg-slate-50 dark:hover:bg-night-line/40">
+              <tr key={s.id} className="tr hover:bg-hover">
                 <td className="td"><Link to={`/stocks/${s.id}`} className="font-bold hover:text-brand">{s.symbol}</Link> <DemoBadge source={s.dataSource} /><div className="text-xs text-slate-500">{s.name}</div></td>
                 <td className="td text-right font-semibold">{inr(price)}</td>
                 <td className="td text-right"><PriceChange change={change} changePct={changePct} /></td>

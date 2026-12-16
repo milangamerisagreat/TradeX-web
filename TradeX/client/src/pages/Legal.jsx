@@ -3,7 +3,7 @@ import { useAppConfig } from '../hooks/useAppConfig.js';
 import { Card } from '../components/ui.jsx';
 
 const Todo = ({ children }) => (
-  <p className="rounded-lg border border-dashed border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+  <p className="rounded-xl border border-dashed border-amber-400 bg-amber-200/30 p-3 text-sm text-amber-900 dark:bg-amber-300/10 dark:text-amber-200">
     <b>[PLACEHOLDER: to be written/approved by your lawyer or compliance officer]</b> {children}
   </p>
 );

@@ -9,7 +9,7 @@ export default function PublicLayout() {
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-        <Link to="/" className="text-xl font-extrabold text-brand">Trade<span className="text-slate-800 dark:text-white">X</span></Link>
+        <Link to="/" className="font-display text-2xl font-extrabold gradient-text">Trade<span>X</span></Link>
         <nav className="flex items-center gap-2">
           <Link to="/login" className="btn-ghost">Sign in</Link>
           <Link to="/register" className="btn-primary">Create account</Link>

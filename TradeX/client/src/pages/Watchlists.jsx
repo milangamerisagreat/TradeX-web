@@ -31,17 +31,17 @@ export default function Watchlists() {
             </div>
             <div className="flex flex-wrap gap-2">
               {lists.map((l) => (
-                <button key={l.id} onClick={() => setActiveId(l.id)} className={`rounded-lg px-3 py-1.5 text-sm font-bold ${l.id === active.id ? 'bg-brand text-white' : 'bg-white text-slate-600 dark:bg-night-card dark:text-slate-300'}`}>{l.name} <span className="opacity-70">({l.items.length})</span></button>
+                <button key={l.id} onClick={() => setActiveId(l.id)} className={`${l.id === active.id ? 'chip-on' : 'chip'}`}>{l.name} <span className="opacity-70">({l.items.length})</span></button>
               ))}
             </div>
 
             <Card title={active.name} action={
               <div className="flex items-center gap-1">
                 <span className="mr-2 text-xs text-slate-500">Avg. today: <b className={avg >= 0 ? 'text-profit' : 'text-loss'}>{pct(avg)}</b></span>
-                <button aria-label="Rename watchlist" className="rounded p-1.5 hover:bg-slate-100 dark:hover:bg-night-line" onClick={() => setModal({ mode: 'rename', value: active.name })}><Pencil className="h-4 w-4" /></button>
+                <button aria-label="Rename watchlist" className="rounded p-1.5 hover:bg-hover" onClick={() => setModal({ mode: 'rename', value: active.name })}><Pencil className="h-4 w-4" /></button>
                 <button aria-label="Delete watchlist" className="rounded p-1.5 text-loss hover:bg-loss-soft" onClick={() => { if (confirm(`Delete “${active.name}”?`)) run(() => api.delete(`/watchlists/${active.id}`), 'Watchlist deleted').then(() => setActiveId(null)); }}><Trash2 className="h-4 w-4" /></button>
               </div>} pad={false}>
-              <div className="border-b border-slate-100 p-4 dark:border-night-line"><StockPicker onPick={(s) => run(() => api.post(`/watchlists/${active.id}/items`, { stockId: s.id }), `${s.symbol} added`)} placeholder="Add a stock to this watchlist…" /></div>
+              <div className="border-b border-line p-4"><StockPicker onPick={(s) => run(() => api.post(`/watchlists/${active.id}/items`, { stockId: s.id }), `${s.symbol} added`)} placeholder="Add a stock to this watchlist…" /></div>
               {items.length === 0 ? <EmptyState icon={Star} title="This watchlist is empty" text="Search above to add stocks and track their prices live." /> : (
                 <div className="overflow-x-auto"><table className="w-full">
                   <thead><tr><th className="th" /><th className="th">Stock</th><th className="th text-right">Price</th><th className="th text-right">Change</th><th className="th">Move to</th><th className="th" /></tr></thead>

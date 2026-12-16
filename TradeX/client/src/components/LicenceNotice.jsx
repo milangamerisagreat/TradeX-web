@@ -6,7 +6,7 @@ export function ModeRibbon() {
   const cfg = useAppConfig();
   if (!cfg?.paperTradingOnly) return null;
   return (
-    <div className="bg-amber-50 px-4 py-1 text-center text-[11px] font-bold text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
+    <div className="bg-amber-200/40 px-4 py-1 text-center text-[11px] font-bold text-amber-900 backdrop-blur dark:bg-amber-300/10 dark:text-amber-200">
       PRACTICE MODE: paper trading with virtual money. No real orders are placed. <Link to="/legal" className="underline">Disclosures</Link>
     </div>
   );

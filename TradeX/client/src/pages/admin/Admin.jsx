@@ -49,7 +49,7 @@ export function AdminUsers() {
   const act = async (fn, ok) => { try { await fn(); toast.success(ok); state.refresh(); } catch (e) { toast.error(errMsg(e)); } };
   return (
     <Card pad={false}>
-      <div className="flex flex-wrap gap-3 border-b border-slate-100 p-4 dark:border-night-line">
+      <div className="flex flex-wrap gap-3 border-b border-line p-4">
         <input className="input max-w-xs" placeholder="Search name or email" aria-label="Search users" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         <select className="input w-40" aria-label="Role filter" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }}><option value="">All roles</option>{['USER', 'ADMIN', 'SUPER_ADMIN'].map((r) => <option key={r}>{r}</option>)}</select>
         <select className="input w-40" aria-label="Status filter" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">All statuses</option>{['ACTIVE', 'INACTIVE', 'SUSPENDED'].map((r) => <option key={r}>{r}</option>)}</select>
@@ -93,7 +93,7 @@ export function AdminStocks() {
 
   return (
     <Card pad={false}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 dark:border-night-line">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-4">
         <input className="input max-w-xs" placeholder="Search symbol or name" aria-label="Search stocks" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
         <Button onClick={() => open({ mode: 'create' })}><Plus className="h-4 w-4" /> Add stock</Button>
       </div>
@@ -129,7 +129,7 @@ export function AdminOrders() {
   const state = useApi(() => api.get('/admin/orders', { params: { status: status || undefined, page, limit: 20 } }), [status, page]);
   return (
     <Card pad={false}>
-      <div className="border-b border-slate-100 p-4 dark:border-night-line"><select className="input w-44" aria-label="Status filter" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">All statuses</option>{['OPEN', 'EXECUTED', 'CANCELLED', 'REJECTED'].map((s) => <option key={s}>{s}</option>)}</select></div>
+      <div className="border-b border-line p-4"><select className="input w-44" aria-label="Status filter" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}><option value="">All statuses</option>{['OPEN', 'EXECUTED', 'CANCELLED', 'REJECTED'].map((s) => <option key={s}>{s}</option>)}</select></div>
       <Async state={state}>{(d) => d.items.length === 0 ? <EmptyState title="No orders" /> : (
         <>
           <div className="overflow-x-auto"><table className="w-full"><thead><tr><th className="th">Time</th><th className="th">User</th><th className="th">Stock</th><th className="th">Side</th><th className="th">Type</th><th className="th text-right">Qty</th><th className="th text-right">Fill</th><th className="th">Status</th></tr></thead>
@@ -159,7 +159,7 @@ export function AdminContent() {
           <Field label="Summary (optional)"><textarea rows={3} className="input" {...register('summary')} /></Field>
           <Button type="submit" className="w-full">Publish</Button>
         </form>
-        <div className="mt-4 border-t border-slate-100 pt-4 dark:border-night-line"><Button variant="ghost" loading={syncing} onClick={sync} className="w-full">Sync from news API</Button>
+        <div className="mt-4 border-t border-line pt-4"><Button variant="ghost" loading={syncing} onClick={sync} className="w-full">Sync from news API</Button>
           <p className="mt-2 text-xs text-slate-500">Needs NEWS_API_KEY in server/.env.</p></div>
       </Card>
       <Card title="Published news" className="lg:col-span-2" pad={false}>

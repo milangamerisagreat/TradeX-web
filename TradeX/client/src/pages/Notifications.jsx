@@ -21,7 +21,7 @@ function Inbox() {
       <Async state={state}>{(d) => d.items.length === 0 ? <EmptyState icon={Bell} title="Nothing here yet" text="Order updates and price alerts will appear here." /> : (
         <>
           <ul>{d.items.map((n) => (
-            <li key={n.id} onClick={() => markOne(n)} className={`tr flex cursor-pointer items-start justify-between gap-3 px-5 py-3 ${n.isRead ? '' : 'bg-brand-soft/40 dark:bg-brand/10'}`}>
+            <li key={n.id} onClick={() => markOne(n)} className={`tr flex cursor-pointer items-start justify-between gap-3 px-5 py-3 ${n.isRead ? '' : 'bg-brand/10'}`}>
               <div><p className="text-sm font-bold">{n.title} {!n.isRead && <span className="ml-1 inline-block h-2 w-2 rounded-full bg-brand" />}</p><p className="text-sm text-slate-500">{n.body}</p></div>
               <div className="shrink-0 text-right"><Badge>{n.type.replace('_', ' ')}</Badge><p className="mt-1 text-xs text-slate-400">{dateTime(n.createdAt)}</p></div>
             </li>))}</ul>

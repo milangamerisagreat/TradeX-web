@@ -44,7 +44,7 @@ export function Login() {
         <Link to="/forgot-password" className="link">Forgot password?</Link>
         <Link to="/register" className="link">Create account</Link>
       </div>
-      <p className="mt-5 rounded-lg bg-slate-50 p-3 text-xs text-slate-500 dark:bg-night">Local demo account after seeding: <b>demo@tradex.local</b> / <b>Demo@12345</b></p>
+      <p className="mt-5 rounded-xl border border-line bg-soft p-3 text-xs text-slate-500">Local demo account after seeding: <b>demo@tradex.local</b> / <b>Demo@12345</b></p>
     </Shell>
   );
 }
