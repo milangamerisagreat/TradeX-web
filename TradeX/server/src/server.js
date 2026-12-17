@@ -9,7 +9,7 @@ const server = http.createServer(app);
 initSocket(server);
 
 server.listen(env.port, async () => {
-  console.log(`[server] TradeX API listening on http://localhost:${env.port}/api/v1 (${env.nodeEnv})`);
+  console.log(`[server] TradeX API listening on https://tradex-web-rzw6.onrender.com/api/v1 (${env.nodeEnv})`);
   try {
     await startMarketFeed();
   } catch (e) {
