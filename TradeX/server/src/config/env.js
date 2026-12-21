@@ -36,12 +36,9 @@ export const env = {
   newsApiKey: process.env.NEWS_API_KEY,
   newsBaseUrl: process.env.NEWS_API_BASE_URL || 'https://newsapi.org/v2',
 
-  smtp: {
-    host: process.env.SMTP_HOST,
-    port: num(process.env.SMTP_PORT, 587),
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-    from: process.env.EMAIL_FROM || 'TradeX <no-reply@tradex.local>',
+  email: {
+  brevoApiKey: process.env.BREVO_API_KEY,
+  from: process.env.EMAIL_FROM || 'TradeX <no-reply@tradex.local>',
   },
 
   // ---- Broker / licence (Part 2). Paper mode needs none of these. ----
